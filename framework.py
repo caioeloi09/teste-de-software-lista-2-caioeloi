@@ -46,6 +46,18 @@ class TestResult:
                 f'{len(self.errors)} {self.ERROR_MSG}')
 
 
+class TestSuite:
+    def __init__(self):
+        self.tests = []
+
+    def add_test(self, test):
+        self.tests.append(test)
+
+    def run(self, result):
+        for test in self.tests:
+            test.run(result)
+
+
 # --- Classes de suporte para testes ---
 
 class TestStub(TestCase):
@@ -131,14 +143,44 @@ class TestCaseTest(TestCase):
         assert spy.log == "set_up test_method tear_down"
 
 
+# --- Testes de TestSuite ---
+
+class TestSuiteTest(TestCase):
+    def test_suite_size(self):
+        suite = TestSuite()
+        suite.add_test(TestStub('test_success'))
+        suite.add_test(TestStub('test_failure'))
+        suite.add_test(TestStub('test_error'))
+        assert len(suite.tests) == 3
+
+    def test_suite_success_run(self):
+        result = TestResult()
+        suite = TestSuite()
+        suite.add_test(TestStub('test_success'))
+        suite.run(result)
+        assert result.summary() == '1 run, 0 failed, 0 error'
+
+    def test_suite_multiple_run(self):
+        result = TestResult()
+        suite = TestSuite()
+        suite.add_test(TestStub('test_success'))
+        suite.add_test(TestStub('test_failure'))
+        suite.add_test(TestStub('test_error'))
+        suite.run(result)
+        assert result.summary() == '3 run, 1 failed, 1 error'
+
+
 if __name__ == '__main__':
     result = TestResult()
+    suite = TestSuite()
     for method in [
         'test_result_success_run', 'test_result_failure_run',
         'test_result_error_run', 'test_result_multiple_run',
         'test_was_set_up', 'test_was_run',
         'test_was_tear_down', 'test_template_method',
     ]:
-        test = TestCaseTest(method)
-        test.run(result)
-    print(result.summary())  # 8 run, 0 failed, 0 error
+        suite.add_test(TestCaseTest(method))
+    for method in ['test_suite_size', 'test_suite_success_run', 'test_suite_multiple_run']:
+        suite.add_test(TestSuiteTest(method))
+    suite.run(result)
+    print(result.summary())  # 11 run, 0 failed, 0 error
